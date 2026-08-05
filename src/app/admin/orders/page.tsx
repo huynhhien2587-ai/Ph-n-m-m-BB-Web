@@ -22,7 +22,7 @@ export default async function AdminOrdersPage() {
       </div>
       <h1 className="text-xl font-bold mb-1">Đơn chờ xác nhận chuyển khoản</h1>
       <p className="text-sm text-gray-500 mb-6">
-        Đối chiếu với sao kê ngân hàng của bạn (theo số tiền + nội dung chuyển khoản), rồi bấm "Đã nhận tiền" để
+        Đối chiếu với sao kê ngân hàng của bạn (theo số tiền + nội dung chuyển khoản), rồi bấm &quot;Đã nhận tiền&quot; để
         đóng đơn hàng. Muốn tự động hoá bước này, xem ghi chú trong{" "}
         <code className="text-xs bg-gray-100 px-1 rounded">lib/payments/bank-transfer.ts</code>.
       </p>
