@@ -41,8 +41,9 @@ export default function WizardClient({ categories }: { categories: Category[] })
   const [tagline, setTagline] = useState("");
   const [aboutText, setAboutText] = useState("");
   const [desiredDomain, setDesiredDomain] = useState("");
-  const [demoImage, setDemoImage] = useState<File | null>(null);
-  const [demoImagePreview, setDemoImagePreview] = useState<string | null>(null);
+  const [demoImages, setDemoImages] = useState<File[]>([]);
+  const [demoImagePreviews, setDemoImagePreviews] = useState<string[]>([]);
+  const MAX_DEMO_IMAGES = 8;
   const [primaryColor, setPrimaryColor] = useState("#4F46E5");
   const [siteId, setSiteId] = useState<string | null>(null);
   const [publishedUrl, setPublishedUrl] = useState<string | null>(null);
@@ -67,10 +68,33 @@ export default function WizardClient({ categories }: { categories: Category[] })
     setStep((s) => s + 1);
   }
 
-  function handleDemoImageChange(file: File | null) {
-    setDemoImage(file);
-    if (demoImagePreview) URL.revokeObjectURL(demoImagePreview);
-    setDemoImagePreview(file ? URL.createObjectURL(file) : null);
+  function handleDemoImagesChange(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    setError(null);
+    const incoming = Array.from(files);
+    setDemoImages((prev) => {
+      const combined = [...prev, ...incoming];
+      if (combined.length > MAX_DEMO_IMAGES) {
+        setError(`Chỉ được chọn tối đa ${MAX_DEMO_IMAGES} ảnh.`);
+      }
+      const limited = combined.slice(0, MAX_DEMO_IMAGES);
+      setDemoImagePreviews((prevUrls) => {
+        prevUrls.forEach((u) => URL.revokeObjectURL(u));
+        return limited.map((f) => URL.createObjectURL(f));
+      });
+      return limited;
+    });
+  }
+
+  function removeDemoImage(index: number) {
+    setDemoImages((prev) => {
+      const next = prev.filter((_, i) => i !== index);
+      setDemoImagePreviews((prevUrls) => {
+        prevUrls.forEach((u) => URL.revokeObjectURL(u));
+        return next.map((f) => URL.createObjectURL(f));
+      });
+      return next;
+    });
   }
 
   async function handlePublish() {
@@ -145,15 +169,29 @@ export default function WizardClient({ categories }: { categories: Category[] })
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">Upload ảnh tạo demo web</label>
-            <label className="flex items-center justify-center gap-2 w-full border border-dashed rounded-lg px-3 py-4 text-sm text-gray-500 cursor-pointer hover:bg-gray-50">
-              <input type="file" accept="image/*" className="hidden"
-                onChange={(e) => handleDemoImageChange(e.target.files?.[0] ?? null)} />
-              {demoImage ? demoImage.name : "Chọn ảnh từ thiết bị"}
+            <label className="block text-sm font-medium mb-1">
+              Upload ảnh tạo demo web <span className="text-gray-400 font-normal">(tối đa {MAX_DEMO_IMAGES} ảnh)</span>
             </label>
-            {demoImagePreview && (
-              <img src={demoImagePreview} alt="Xem trước ảnh demo"
-                className="mt-2 w-full max-h-48 object-cover rounded-lg border" />
+            <label className={`flex items-center justify-center gap-2 w-full border border-dashed rounded-lg px-3 py-4 text-sm text-gray-500 ${
+              demoImages.length >= MAX_DEMO_IMAGES ? "opacity-40 cursor-not-allowed" : "cursor-pointer hover:bg-gray-50"
+            }`}>
+              <input type="file" accept="image/*" multiple className="hidden"
+                disabled={demoImages.length >= MAX_DEMO_IMAGES}
+                onChange={(e) => { handleDemoImagesChange(e.target.files); e.target.value = ""; }} />
+              {demoImages.length > 0 ? `Đã chọn ${demoImages.length}/${MAX_DEMO_IMAGES} ảnh` : "Chọn ảnh từ thiết bị"}
+            </label>
+            {demoImagePreviews.length > 0 && (
+              <div className="grid grid-cols-4 gap-2 mt-2">
+                {demoImagePreviews.map((src, i) => (
+                  <div key={src} className="relative">
+                    <img src={src} alt={`Ảnh demo ${i + 1}`} className="w-full h-16 object-cover rounded-lg border" />
+                    <button type="button" onClick={() => removeDemoImage(i)}
+                      className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-black/70 text-white text-xs flex items-center justify-center">
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
         </div>
